@@ -13,8 +13,8 @@ Download the matching `gpufleet-server_<version>_linux_<arch>.tar.gz`, extract i
 下载匹配的 `gpufleet-server_<version>_linux_<arch>.tar.gz`，解压后以 root 执行安装脚本。发布包包含预编译服务端二进制，因此服务器不需要安装 Go。
 
 ```sh
-tar -xzf gpufleet-server_1.0.16_linux_amd64.tar.gz
-cd gpufleet-server_1.0.16_linux_amd64
+tar -xzf gpufleet-server_1.0.17_linux_amd64.tar.gz
+cd gpufleet-server_1.0.17_linux_amd64
 
 ADDR="0.0.0.0:9008" \
 DATA_DIR="/var/lib/gpufleet" \
@@ -372,7 +372,7 @@ Publish a GitHub Release by manually running the `Release` workflow after the ve
 
 ```text
 Actions -> Release -> Run workflow
-version: 1.0.16
+version: 1.0.17
 target_set: full
 targets: empty, or windows/amd64,linux/amd64,linux/arm64
 ```

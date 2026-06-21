@@ -967,8 +967,16 @@ func (s *MetadataStore) RecordSample(deviceID string, sampleAt time.Time) error 
 	if !ok {
 		return errors.New("device not found")
 	}
-	device.LastSeenAt = time.Now().UTC()
-	device.LastSampleAt = sampleAt
+	now := time.Now().UTC()
+	device.LastSeenAt = now
+	if sampleAt.IsZero() {
+		sampleAt = now
+	} else {
+		sampleAt = sampleAt.UTC()
+	}
+	if device.LastSampleAt.IsZero() || sampleAt.After(device.LastSampleAt) {
+		device.LastSampleAt = sampleAt
+	}
 	return s.saveLocked()
 }
 

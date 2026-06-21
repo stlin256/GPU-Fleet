@@ -3,6 +3,7 @@ package server
 import (
 	"bufio"
 	"compress/gzip"
+	"crypto/sha256"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -60,6 +61,13 @@ type StoredGPU struct {
 	DeviceID  string          `json:"device_id"`
 	Timestamp time.Time       `json:"timestamp"`
 	GPU       model.GPUStatus `json:"gpu"`
+}
+
+type metricSampleCandidate struct {
+	sample    StoredSample
+	segment   string
+	key       string
+	checkDisk bool
 }
 
 type SeriesPoint struct {
@@ -129,17 +137,47 @@ func (s *MetricsStore) AppendBatch(batch model.SampleBatch) error {
 		return err
 	}
 
-	bySegment := map[string][]StoredSample{}
-	latestUpdates := map[string]StoredGPU{}
+	candidates := make([]metricSampleCandidate, 0, len(batch.Samples))
+	seenInBatch := map[string]bool{}
+	appendNow := time.Now().UTC()
+	s.mu.RLock()
 	for _, sample := range batch.Samples {
+		sampleAt := sample.Timestamp.UTC()
+		if sampleAt.IsZero() {
+			sampleAt = appendNow
+		}
 		stored := StoredSample{
 			DeviceID:     batch.DeviceID,
 			AgentVersion: batch.AgentVersion,
-			Timestamp:    sample.Timestamp.UTC(),
+			Timestamp:    sampleAt,
 			GPUs:         sample.GPUs,
 		}
-		segment := stored.Timestamp.Format("2006010215")
-		bySegment[segment] = append(bySegment[segment], stored)
+		dedupKey := metricSampleDedupKey(stored)
+		if seenInBatch[dedupKey] {
+			continue
+		}
+		seenInBatch[dedupKey] = true
+		candidates = append(candidates, metricSampleCandidate{
+			sample:    stored,
+			segment:   stored.Timestamp.Format("2006010215"),
+			key:       dedupKey,
+			checkDisk: !s.sampleIsNewerThanLatestLocked(stored),
+		})
+	}
+	s.mu.RUnlock()
+
+	existingKeys, err := s.existingSampleKeys(candidates)
+	if err != nil {
+		return err
+	}
+	bySegment := map[string][]StoredSample{}
+	latestUpdates := map[string]StoredGPU{}
+	for _, candidate := range candidates {
+		if candidate.checkDisk && existingKeys[candidate.segment][candidate.key] {
+			continue
+		}
+		stored := candidate.sample
+		bySegment[candidate.segment] = append(bySegment[candidate.segment], stored)
 		for _, gpu := range stored.GPUs {
 			key := latestKey(batch.DeviceID, gpu.GPUID)
 			current, ok := latestUpdates[key]
@@ -147,6 +185,9 @@ func (s *MetricsStore) AppendBatch(batch model.SampleBatch) error {
 				latestUpdates[key] = StoredGPU{DeviceID: batch.DeviceID, Timestamp: stored.Timestamp, GPU: gpu}
 			}
 		}
+	}
+	if len(bySegment) == 0 {
+		return nil
 	}
 
 	for segment, samples := range bySegment {
@@ -371,6 +412,63 @@ func (s *MetricsStore) indexSampleLocked(sample StoredSample) {
 		s.rollupForLocked(s.quarterRollups, key, quarterBucket, sample.DeviceID, gpu.GPUID).add(sample.Timestamp, gpu)
 		s.rollupForLocked(s.hourRollups, key, hourBucket, sample.DeviceID, gpu.GPUID).add(sample.Timestamp, gpu)
 	}
+}
+
+func (s *MetricsStore) sampleIsNewerThanLatestLocked(sample StoredSample) bool {
+	if len(sample.GPUs) == 0 {
+		return false
+	}
+	for _, gpu := range sample.GPUs {
+		current, ok := s.latest[latestKey(sample.DeviceID, gpu.GPUID)]
+		if !ok || sample.Timestamp.After(current.Timestamp) {
+			return true
+		}
+	}
+	return false
+}
+
+func (s *MetricsStore) existingSampleKeys(candidates []metricSampleCandidate) (map[string]map[string]bool, error) {
+	wantedBySegment := map[string]map[string]bool{}
+	for _, candidate := range candidates {
+		if !candidate.checkDisk {
+			continue
+		}
+		wanted := wantedBySegment[candidate.segment]
+		if wanted == nil {
+			wanted = map[string]bool{}
+			wantedBySegment[candidate.segment] = wanted
+		}
+		wanted[candidate.key] = true
+	}
+
+	foundBySegment := map[string]map[string]bool{}
+	for segment, wanted := range wantedBySegment {
+		found := map[string]bool{}
+		path := filepath.Join(s.dir, "samples-"+segment+".jsonl.gz")
+		err := s.scanSegment(path, func(sample StoredSample) {
+			if len(found) == len(wanted) {
+				return
+			}
+			key := metricSampleDedupKey(sample)
+			if wanted[key] {
+				found[key] = true
+			}
+		})
+		if err != nil && !isIgnorableSegmentScanError(err) {
+			return nil, err
+		}
+		foundBySegment[segment] = found
+	}
+	return foundBySegment, nil
+}
+
+func metricSampleDedupKey(sample StoredSample) string {
+	raw, err := json.Marshal(sample.GPUs)
+	if err != nil {
+		raw = []byte(fmt.Sprintf("%+v", sample.GPUs))
+	}
+	sum := sha256.Sum256(raw)
+	return fmt.Sprintf("%s|%s|%x", sample.DeviceID, sample.Timestamp.UTC().Format(time.RFC3339Nano), sum)
 }
 
 func (s *MetricsStore) rollupForLocked(index map[string]map[int64]*metricRollupBucket, key string, bucketAt int64, deviceID, gpuID string) *metricRollupBucket {

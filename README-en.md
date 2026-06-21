@@ -28,7 +28,7 @@ Installation guide: [docs/14-installation.md](docs/14-installation.md)<br>
 
 ## Current Status
 
-GPUFleet is currently at `1.0.16`. The core reporting path, dashboard, device management, guest access, long-range statistics, read-only energy and thermal visibility, online update, signed Agent self-update policy, anonymous aggregate telemetry, standard/advanced diagnostics packages, backup/restore scripts, and browser-level frontend smoke verification are implemented. VictoriaMetrics, SQLite, configurable alert rules, CSV export, and SSE live refresh remain planned enhancements.
+GPUFleet is currently at `1.0.17`. The core reporting path, dashboard, device management, guest access, long-range statistics, read-only energy and thermal visibility, online update, signed Agent self-update policy, anonymous aggregate telemetry, standard/advanced diagnostics packages, backup/restore scripts, and browser-level frontend smoke verification are implemented. VictoriaMetrics, SQLite, configurable alert rules, CSV export, and SSE live refresh remain planned enhancements.
 
 ## Product Screenshots
 
@@ -403,7 +403,7 @@ After the version is fixed, manually run the GitHub `Release` workflow. It valid
 
 ```text
 Actions -> Release -> Run workflow
-version: 1.0.16
+version: 1.0.17
 target_set: full
 targets: empty, or windows/amd64,linux/amd64,linux/arm64
 ```
@@ -531,7 +531,7 @@ node scripts\verify-frontend-chrome.mjs `
   --url http://127.0.0.1:8088 `
   --password demo-admin `
   --out logs\frontend-verify-manual `
-  --expected-version v1.0.16 `
+  --expected-version v1.0.17 `
   --min-fleet-cards 5 `
   --require-offline-mask true `
   --require-dual-device true

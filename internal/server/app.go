@@ -2189,9 +2189,19 @@ func (a *App) handleAgentSamples(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusInternalServerError, err.Error())
 		return
 	}
-	last := batch.Samples[len(batch.Samples)-1].Timestamp
-	_ = a.meta.RecordSample(deviceID, last)
+	_ = a.meta.RecordSample(deviceID, latestSampleTimestamp(batch.Samples))
 	writeJSON(w, http.StatusAccepted, map[string]any{"accepted": true, "accepted_samples": len(batch.Samples)})
+}
+
+func latestSampleTimestamp(samples []model.GPUSample) time.Time {
+	var latest time.Time
+	for _, sample := range samples {
+		at := sample.Timestamp.UTC()
+		if latest.IsZero() || at.After(latest) {
+			latest = at
+		}
+	}
+	return latest
 }
 
 func (a *App) handleAgentProcesses(w http.ResponseWriter, r *http.Request) {

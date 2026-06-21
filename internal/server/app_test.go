@@ -2345,6 +2345,80 @@ func TestAdminRuntimeConfigCertificateAndDownload(t *testing.T) {
 	}
 }
 
+func TestRecordSampleDoesNotRegressAfterOfflineReplay(t *testing.T) {
+	root := t.TempDir()
+	app := newTestApp(t, root, filepath.Join(root, "missing-web"))
+	newer := time.Now().UTC().Truncate(time.Second)
+	older := newer.Add(-15 * time.Minute)
+
+	if err := app.meta.RecordSample("local-dev", newer); err != nil {
+		t.Fatal(err)
+	}
+	if err := app.meta.RecordSample("local-dev", older); err != nil {
+		t.Fatal(err)
+	}
+
+	var device Device
+	for _, item := range app.meta.ListDevices() {
+		if item.ID == "local-dev" {
+			device = item
+			break
+		}
+	}
+	if !device.LastSampleAt.Equal(newer) {
+		t.Fatalf("offline replay should not move LastSampleAt backwards: got %s want %s", device.LastSampleAt, newer)
+	}
+}
+
+func TestMetricsStoreSkipsDuplicateReplaySamples(t *testing.T) {
+	root := t.TempDir()
+	metricsDir := filepath.Join(root, "metrics")
+	store, err := NewMetricsStore(metricsDir, 1, 30*24*time.Hour)
+	if err != nil {
+		t.Fatal(err)
+	}
+	sampleAt := time.Now().UTC().Add(-5 * time.Minute).Truncate(time.Second)
+	util := 42.0
+	batch := model.SampleBatch{
+		DeviceID:     "rig-replay",
+		AgentVersion: model.AgentVersion,
+		Samples: []model.GPUSample{{
+			Timestamp: sampleAt,
+			GPUs: []model.GPUStatus{{
+				GPUID:                 "0",
+				Name:                  "NVIDIA Replay GPU",
+				MemoryTotalBytes:      16 * 1024 * 1024 * 1024,
+				MemoryUsedBytes:       4 * 1024 * 1024 * 1024,
+				UtilizationGPUPercent: &util,
+			}},
+		}},
+	}
+	if err := store.AppendBatch(batch); err != nil {
+		t.Fatal(err)
+	}
+	reopened, err := NewMetricsStore(metricsDir, 1, 30*24*time.Hour)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := reopened.AppendBatch(batch); err != nil {
+		t.Fatal(err)
+	}
+
+	points, err := reopened.Series("rig-replay", "0", sampleAt.Add(-time.Minute))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(points) != 1 {
+		t.Fatalf("expected duplicate replay sample to be skipped, got %d points: %+v", len(points), points)
+	}
+	stats, err := reopened.Stats("rig-replay", sampleAt.Add(-time.Minute))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(stats) != 1 || stats[0].SampleCount != 1 {
+		t.Fatalf("expected duplicate replay sample to be counted once, got %+v", stats)
+	}
+}
 func TestMetricsStoreCompactsColdSegmentsAndCleansBySegmentTime(t *testing.T) {
 	root := t.TempDir()
 	store, err := NewMetricsStore(filepath.Join(root, "metrics"), 1, 30*24*time.Hour)

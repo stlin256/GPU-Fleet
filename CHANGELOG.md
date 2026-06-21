@@ -4,6 +4,20 @@
 
 User-facing changes are recorded here. Versions follow semantic-versioning ideas (`MAJOR.MINOR.PATCH`), while GPUFleet is still in an active preview stage.
 
+## [1.0.17] - 2026-06-21
+
+### Title / 标题
+
+- zh-CN: 离线重放记录修复
+- en-US: Offline replay recording fixes
+
+### Fixed / 修复
+
+- zh-CN: 修复客户端掉线恢复后，离线队列中的旧样本回放会把设备最后采样时间倒退的问题；服务端现在只会推进 `LastSampleAt`，并按批次中最新采样时间记录。
+- en-US: Fixed offline queue replay after client disconnects moving a device's last sample time backwards; the server now only advances `LastSampleAt` and records the newest sample timestamp in each batch.
+- zh-CN: 修复服务端已写入样本但客户端未收到响应时，恢复重放同一批样本会重复落盘、抬高曲线点数和统计计数的问题；指标存储现在会跳过相同设备、时间和 GPU 内容的重复样本。
+- en-US: Fixed response-loss retries writing the same sample batch twice after reconnect, inflating chart points and statistics; metric storage now skips duplicate samples with the same device, timestamp, and GPU payload.
+
 ## [1.0.16] - 2026-06-14
 
 ### Title / 标题
