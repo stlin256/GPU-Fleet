@@ -1,3 +1,6 @@
+> [!WARNING]
+> **安全警告（2026-12-22）：** 我们发现第三方仓库 `Respiratorysyncytialviruscoliphage228/GPU-Fleet` 冒用本项目名称分发已确认含恶意载荷的安装包，已向 GitHub 举报。互联网上可能还有其他仿冒仓库。请仅从 [本仓库的官方 Releases](https://github.com/stlin256/GPU-Fleet/releases) 下载程序，不要运行来源不明的安装包或忽略系统安全警告。
+
 <h1>
   <img src="web/public/brand/gpufleet-logo.svg" alt="GPUFleet logo" width="40" height="40" align="absmiddle">
   GPUFleet
