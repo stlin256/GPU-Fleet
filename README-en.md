@@ -1,3 +1,6 @@
+> [!WARNING]
+> **Security warning (2026-12-22):** We discovered an impersonating repository, `Respiratorysyncytialviruscoliphage228/GPU-Fleet`, distributing a package confirmed to contain malicious payloads, and reported it to GitHub. Other malicious impersonations may exist. Download only from [this repository’s official Releases](https://github.com/stlin256/GPU-Fleet/releases). Do not run untrusted packages or bypass operating-system security warnings.
+
 <h1>
   <img src="web/public/brand/gpufleet-logo.svg" alt="GPUFleet logo" width="40" height="40" align="absmiddle">
   GPUFleet
