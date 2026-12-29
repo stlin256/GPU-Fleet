@@ -8,6 +8,7 @@
 
 [![DeepWiki](https://deepwiki.com/badge.svg)](https://deepwiki.com/stlin256/GPU-Fleet/)
 [![Release](https://img.shields.io/github/v/release/stlin256/GPU-Fleet?sort=semver)](https://github.com/stlin256/GPU-Fleet/releases/latest)
+[![License: AGPL-3.0](https://img.shields.io/badge/License-AGPL--3.0-blue.svg)](LICENSE)
 [![Active GPUs](https://img.shields.io/endpoint?url=https%3A%2F%2Fgpufleet-telemetry.stlin256.workers.dev%2Fbadge)](https://gpufleet-telemetry.stlin256.workers.dev/summary)
 
 GPUFleet 是一个面向多台 NVIDIA GPU 机器的运行观察与运维面板。它把分散在家庭宽带、办公室、云主机或远程机房里的 Windows/Linux 设备接到同一个公网服务端，用一张 Web 面板看清每张卡现在忙不忙、过去一段时间怎么变化、哪些设备掉线、哪些 GPU 温度或 PCIe 状态需要关注，以及当前有哪些进程占用了显存。
@@ -578,3 +579,7 @@ docs/                   设计、API、前端、测试和运维文档
 - [当前实现说明](docs/11-current-implementation.md)
 - [运维与安装](docs/12-operations.md)
 - [安装指南 / Installation](docs/14-installation.md)
+
+## 开源许可证
+
+GPUFleet 自有源码采用 [GNU AGPL-3.0-only](LICENSE) 许可。第三方组件仍遵循各自的许可证，详见 [第三方声明](THIRD_PARTY_NOTICES.txt)。发行版的对应源代码可从 [官方 Releases](https://github.com/stlin256/GPU-Fleet/releases) 的同版本 Git 标签取得；请仅从官方仓库获取构建产物。

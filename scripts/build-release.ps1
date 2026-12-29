@@ -44,7 +44,7 @@ function Copy-ReleaseCommonFiles {
     [string[]]$ScriptNames
   )
 
-  foreach ($file in @("README.md", "README-en.md", "CHANGELOG.md")) {
+  foreach ($file in @("README.md", "README-en.md", "CHANGELOG.md", "LICENSE", "THIRD_PARTY_NOTICES.txt")) {
     Copy-Item -LiteralPath (Join-Path $Root $file) -Destination $PackageDir -Force
   }
 
