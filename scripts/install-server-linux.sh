@@ -18,7 +18,12 @@ RETENTION_DAYS="${RETENTION_DAYS:-30}"
 SERVICE_NAME="${SERVICE_NAME:-gpufleet-server}"
 ENV_DIR="${ENV_DIR:-/etc/gpufleet}"
 ENV_FILE="${ENV_FILE:-${ENV_DIR}/server.env}"
-UNIT_FILE="/etc/systemd/system/${SERVICE_NAME}.service"
+UNIT_FILE="${UNIT_FILE:-/etc/systemd/system/${SERVICE_NAME}.service}"
+
+SOURCE_CHECKOUT=0
+if [ -f "${REPO_DIR}/go.mod" ] && [ -d "${REPO_DIR}/cmd/gpufleet-server" ]; then
+  SOURCE_CHECKOUT=1
+fi
 
 USE_PREBUILT=0
 if [ -f "${PREBUILT_BIN}" ]; then
@@ -31,7 +36,7 @@ if [ "${USE_PREBUILT}" -eq 0 ]; then
     echo "Install Go for source deployments, or run this script from a release package." >&2
     exit 1
   fi
-  if [ ! -f "${REPO_DIR}/go.mod" ] || [ ! -d "${REPO_DIR}/cmd/gpufleet-server" ]; then
+  if [ "${SOURCE_CHECKOUT}" -eq 0 ]; then
     echo "REPO_DIR must point to a GPUFleet Git checkout when no prebuilt binary is present. Current value: ${REPO_DIR}" >&2
     exit 1
   fi
@@ -45,6 +50,32 @@ fi
 
 mkdir -p "${INSTALL_DIR}" "${DATA_DIR}" "${ENV_DIR}"
 
+# Release archives can be unpacked in Downloads or /tmp. A systemd service
+# with ProtectHome/PrivateTmp must not depend on that directory after install.
+# Keep the source checkout and its web directory unchanged for Git updates.
+if [ "${USE_PREBUILT}" -eq 1 ] && [ "${SOURCE_CHECKOUT}" -eq 0 ]; then
+  RELEASE_DIR="${INSTALL_DIR}/release"
+  RELEASE_WEB_DIR="${RELEASE_DIR}/web/dist"
+  mkdir -p "${RELEASE_WEB_DIR}" "${RELEASE_DIR}/scripts" "${RELEASE_DIR}/docs"
+  if [ "$(cd "${WEB_DIR}" && pwd -P)" != "$(cd "${RELEASE_WEB_DIR}" && pwd -P)" ]; then
+    cp -R "${WEB_DIR}/." "${RELEASE_WEB_DIR}/"
+  fi
+  # Keep changelog and operational files (including release license notices)
+  # available after the original archive has been removed. Never delete data
+  # or other files already present in the installation directory.
+  if [ "$(cd "${REPO_DIR}" && pwd -P)" != "$(cd "${RELEASE_DIR}" && pwd -P)" ]; then
+    for file in README.md README-en.md CHANGELOG.md LICENSE THIRD_PARTY_NOTICES.txt \
+      scripts/install-server-linux.sh scripts/backup-server-linux.sh scripts/restore-server-linux.sh \
+      docs/14-installation.md docs/12-operations.md; do
+      if [ -f "${REPO_DIR}/${file}" ]; then
+        cp "${REPO_DIR}/${file}" "${RELEASE_DIR}/${file}"
+      fi
+    done
+  fi
+  REPO_DIR="${RELEASE_DIR}"
+  WEB_DIR="${RELEASE_WEB_DIR}"
+fi
+
 COMMIT="dev"
 if command -v git >/dev/null 2>&1; then
   COMMIT="$(git -C "${REPO_DIR}" rev-parse HEAD 2>/dev/null || printf dev)"
@@ -53,7 +84,13 @@ BUILD_TIME="$(date -u '+%Y-%m-%dT%H:%M:%SZ')"
 
 if [ "${USE_PREBUILT}" -eq 1 ]; then
   echo "Installing prebuilt GPUFleet server from ${PREBUILT_BIN}..."
-  cp "${PREBUILT_BIN}" "${BIN_PATH}"
+  # Replace atomically, including when the old server is still running.
+  BIN_TEMP="$(mktemp "${BIN_PATH}.XXXXXX")"
+  trap 'rm -f "${BIN_TEMP}"' EXIT HUP INT TERM
+  cp "${PREBUILT_BIN}" "${BIN_TEMP}"
+  chmod 0755 "${BIN_TEMP}"
+  mv -f "${BIN_TEMP}" "${BIN_PATH}"
+  trap - EXIT HUP INT TERM
 else
   echo "Building GPUFleet server from ${REPO_DIR}..."
   (
@@ -115,7 +152,8 @@ WantedBy=multi-user.target
 EOF
 
 systemctl daemon-reload
-systemctl enable --now "${SERVICE_NAME}"
+systemctl enable "${SERVICE_NAME}"
+systemctl restart "${SERVICE_NAME}"
 
 echo "GPUFleet server installed."
 echo "Service: ${SERVICE_NAME}"

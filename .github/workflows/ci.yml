@@ -26,6 +26,11 @@ jobs:
       - name: Go test
         run: go test ./...
 
+      - name: Linux release installer smoke test
+        run: |
+          go build -o "${RUNNER_TEMP}/gpufleet-installer-test-server" ./cmd/gpufleet-server
+          python3 tests/test_linux_release_install.py "${RUNNER_TEMP}/gpufleet-installer-test-server"
+
   web:
     name: Frontend audit and build
     runs-on: ubuntu-latest
