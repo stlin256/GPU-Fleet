@@ -8,6 +8,7 @@
 
 [![DeepWiki](https://deepwiki.com/badge.svg)](https://deepwiki.com/stlin256/GPU-Fleet/)
 [![Release](https://img.shields.io/github/v/release/stlin256/GPU-Fleet?sort=semver)](https://github.com/stlin256/GPU-Fleet/releases/latest)
+[![License: AGPL-3.0](https://img.shields.io/badge/License-AGPL--3.0-blue.svg)](LICENSE)
 [![Active GPUs](https://img.shields.io/endpoint?url=https%3A%2F%2Fgpufleet-telemetry.stlin256.workers.dev%2Fbadge)](https://gpufleet-telemetry.stlin256.workers.dev/summary)
 
 GPUFleet is an operations and observability dashboard for NVIDIA GPU machines spread across home broadband, offices, cloud hosts, or remote rooms. A public server receives read-only reports from Windows/Linux devices and shows whether each GPU is busy, how its recent utilization changed, which devices went offline, which GPUs need temperature or PCIe attention, and which processes are currently using GPU memory.
@@ -578,3 +579,7 @@ docs/                   Design, API, frontend, testing, and operations docs
 - [Current implementation](docs/11-current-implementation.md)
 - [Operations and installation](docs/12-operations.md)
 - [Installation guide](docs/14-installation.md)
+
+## License
+
+GPUFleet’s own source code is licensed under [GNU AGPL-3.0-only](LICENSE). Third-party components retain their respective licenses; see [THIRD_PARTY_NOTICES.txt](THIRD_PARTY_NOTICES.txt). Corresponding source for release binaries is available from the matching Git tag in the [official releases](https://github.com/stlin256/GPU-Fleet/releases).
