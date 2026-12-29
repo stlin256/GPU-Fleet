@@ -13,14 +13,23 @@ Download the matching `gpufleet-server_<version>_linux_<arch>.tar.gz`, extract i
 下载匹配的 `gpufleet-server_<version>_linux_<arch>.tar.gz`，解压后以 root 执行安装脚本。发布包包含预编译服务端二进制，因此服务器不需要安装 Go。
 
 ```sh
-tar -xzf gpufleet-server_1.0.17_linux_amd64.tar.gz
-cd gpufleet-server_1.0.17_linux_amd64
+mkdir -p /opt/gpufleet/releases
+tar -xzf gpufleet-server_1.0.17_linux_amd64.tar.gz -C /opt/gpufleet/releases
+cd /opt/gpufleet/releases/gpufleet-server_1.0.17_linux_amd64
 
 ADDR="0.0.0.0:9008" \
 DATA_DIR="/var/lib/gpufleet" \
 INSTALL_DIR="/opt/gpufleet" \
 sh ./scripts/install-server-linux.sh
 ```
+
+With the updated installer, release-package installs copy the dashboard, changelog and bundled operational files into `$INSTALL_DIR/release` (default `/opt/gpufleet/release`). The service runs independently of the extracted archive, which can be removed after a successful install. Re-running the installer refreshes the packaged files and restarts the service without removing runtime data. Keep `INSTALL_DIR` on a persistent path outside user home and temporary directories because the service retains `ProtectHome` and `PrivateTmp`. Release-package installs do not provide a Git checkout: upgrade by installing a newer release package, or use the source checkout method below for online updates.
+
+更新后的安装脚本将发布包中的面板、更新日志与运维文件复制到 `$INSTALL_DIR/release`（默认 `/opt/gpufleet/release`）。安装成功后可以删除解压目录，不影响服务启动。重复安装会刷新发布文件并重启服务，不删除运行数据。由于服务保留 `ProtectHome` 和 `PrivateTmp`，`INSTALL_DIR` 必须设置为用户主目录、临时目录之外的持久路径。发布包安装不含 Git 工作区：请使用新版本发布包重新安装完成升级，或使用下方源码安装方式以支持在线更新。
+
+**Existing v1.0.17 packages:** their original installer still depends on the extracted directory. Until a new release containing the fix is published, extract into a persistent directory under `/opt/gpufleet` and do not remove it after running the old installer.
+
+**已有 v1.0.17 发布包：**原安装脚本仍依赖解压目录。包含修复的新版本发布前，请将旧发布包解压到 `/opt/gpufleet` 下的持久目录，安装后不要删除该目录。
 
 ### Quick Install After Clone / Clone 后一键安装
 
@@ -59,14 +68,15 @@ The installer is configured with environment variables:
 | Variable / 变量 | Default / 默认值 | Description / 说明 |
 | --- | --- | --- |
 | `ADDR` | `0.0.0.0:9008` | Listen address / 监听地址 |
-| `REPO_DIR` | current directory / 当前目录 | Git checkout used by online update / 在线更新使用的 Git 工作区 |
-| `INSTALL_DIR` | `/opt/gpufleet` | Binary directory / 二进制安装目录 |
+| `REPO_DIR` | current directory / 当前目录 | Source checkout or release extraction directory; archive installs stage to `$INSTALL_DIR/release` / 源码或发布包解压目录；发布包安装后使用 `$INSTALL_DIR/release` |
+| `INSTALL_DIR` | `/opt/gpufleet` | Persistent installation directory; release runtime files staged under `release/` / 持久安装目录，发布包运行文件位于 `release/` |
 | `BIN_PATH` | `$INSTALL_DIR/gpufleet-server` | Server binary path / 服务端二进制路径 |
 | `DATA_DIR` | `/var/lib/gpufleet` | Runtime data directory / 运行数据目录 |
-| `WEB_DIR` | `$REPO_DIR/web/dist` | Dashboard static files / Web 静态文件目录 |
+| `WEB_DIR` | `$REPO_DIR/web/dist` | Dashboard source directory; for archive installs copied to `$INSTALL_DIR/release/web/dist` / Web 静态文件来源；发布包安装时复制至 `$INSTALL_DIR/release/web/dist` |
 | `MIN_FREE_MB` | `800` | Minimum reserved free disk space / 最小预留磁盘空间 |
 | `RETENTION_DAYS` | `30` | Metric retention days / 指标保留天数 |
 | `SERVICE_NAME` | `gpufleet-server` | systemd service name / systemd 服务名 |
+| `UNIT_FILE` | `/etc/systemd/system/$SERVICE_NAME.service` | systemd unit output path (normally unchanged) / systemd 服务单元输出路径（通常无需修改） |
 | `ADMIN_PASSWORD` | empty / 空 | Optional initial admin password / 可选初始管理员密码 |
 
 Example with HTTPS terminating directly in GPUFleet:
